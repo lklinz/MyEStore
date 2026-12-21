@@ -1,22 +1,20 @@
-using Microsoft.Data.Sqlite;
 using System.Data;
+using Models;
 namespace Users
 {
     class CheckUsers
     {
-        private SqliteConnection _connection; 
-        public CheckUsers (SqliteConnection connection)
+        public CheckUsers()
         {
-            _connection = connection;
         }
 
-        public bool GetUserLogin(string username, string password)
+        public bool GetLoginStatus(string username, string password, MyDataAdapter dataAdapter)
         {
-            using SqliteCommand userCommand = new SqliteCommand("Select Username, Password from Users",_connection);
-            using var reader = userCommand.ExecuteReader();
-            while (reader.Read())
+            var userList = dataAdapter.GetUserLogin();
+
+            foreach (User user in userList)
             {
-                if (username == (string)reader.GetValue(0) & password == (string)reader.GetValue(1))
+                if (username == user._username & password == user._password)
                 {
                     Console.WriteLine("Log In Succesfully");
                     return true;

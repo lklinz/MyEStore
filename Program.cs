@@ -6,104 +6,105 @@ using var connection = new SqliteConnection("Data Source=C:\\Users\\linhk\\OneDr
 
 //Phase 1: Log In
 //Ask user for choice
-Console.WriteLine("1. Enter your username and password");
-Console.WriteLine("2. Create a new account");
 
-var userActionSelection = new UserActionSelection(connection);
-var userChoice = userActionSelection.GetValidUserSelection(["1","2"]);
-if (userChoice == "1")
+//Ask for username and password
+var userLogIn = new UserLogin();
+var dataAdapter = new MyDataAdapter(connection);
+var userActionSelection = new UserActionSelection();
+var displayCart = new DisplayCart();
+
+string username = "";
+string password = "";  
+string userChoice = "";
+while (userChoice!="Cancel")
 {
-    connection.Open();
+    //Ask user for choice
+    Console.WriteLine("1. Enter your username and password");
+    Console.WriteLine("2. Create a new account");
+    Console.WriteLine("Cancel. Cancel");
 
-    //Ask for username and password
-    
-    var UserLogin = new UserLogin(connection);
-
-    //check if the username and password is valid. Return false if valid. Break out of the loop if false or user decides to create new account
-    while (userChoice != "2" & !UserLogin.IsValidAccount()){
-        Console.WriteLine("1. Enter your username and password");
-        Console.WriteLine("2. Create a new account");
-        userChoice = Console.ReadLine();
-    }
-
-    connection.Close();
-}
-
-if (userChoice == "2")
-{
-    //Ask for user information
-    Console.WriteLine("Username: ");
-    string username = Console.ReadLine();
-    Console.WriteLine("Password: ");
-    string password = Console.ReadLine();
-    Console.WriteLine("First Name: ");
-    string firstName = Console.ReadLine();
-    Console.WriteLine("Last Name: ");
-    string lastName = Console.ReadLine();
-    Console.WriteLine("Address: ");
-    string address = Console.ReadLine();
-    Console.WriteLine("Email: ");
-    string email = Console.ReadLine();
-
-    connection.Open();
-
-    //check if user make a mistake and have an account already
-    var accountCreator = new AccountCreator(connection);
-    var checkUsers = new CheckUsers(connection);
-    var status = checkUsers.GetUserLogin(username,password);
-
-    var userLogin = new UserLogin(connection);
-//return true if they don't have an account, add that account and let use the login.
-    if (!status){
-        accountCreator.AddAccount(username,password,firstName,lastName,address,email);
-        Console.WriteLine("Log in: ");
-        userLogin.IsValidAccount();
-    } else
+    userChoice = userActionSelection.GetValidUserSelection(["1","2","Cancel"]);
+    if (userChoice == "1")
     {
-        //if they have an account already, let them log in
-        Console.WriteLine("Account already exists");
-        while (!userLogin.IsValidAccount())
+        //check if the username and password is valid. Return false if valid. Break out of the loop if false or user decides to create new account
+        (username,password) = userLogIn.GetUserLoginInfo();
+        if (userLogIn.IsValidAccount(username, password, dataAdapter))
         {
-            userLogin.IsValidAccount();
+            break;
+        }
+        else
+        {
+            Console.WriteLine("Invalid Account. Please try again");
         }
     }
-    connection.Close();
+
+    else if (userChoice == "2")
+    {
+        //Ask for user information
+        Console.WriteLine("Username: ");
+        username = Console.ReadLine();
+        Console.WriteLine("Password: ");
+        password = Console.ReadLine();
+        Console.WriteLine("First Name: ");
+        string firstName = Console.ReadLine();
+        Console.WriteLine("Last Name: ");
+        string lastName = Console.ReadLine();
+        Console.WriteLine("Address: ");
+        string address = Console.ReadLine();
+        Console.WriteLine("Email: ");
+        string email = Console.ReadLine();
+
+
+        //check if user make a mistake and have an account already
+        var checkUsers = new CheckUsers();
+        var status = checkUsers.GetLoginStatus(username,password,dataAdapter);
+
+    //return true if they don't have an account, add that account and let use the login.
+        if (!status){
+            dataAdapter.AddAccount(username,password,firstName,lastName,address,email);
+            Console.WriteLine("Account Successfully Created");
+        } else
+        {
+            //if they have an account already, let them log in
+            Console.WriteLine("Account Already Exists");
+        }
+    }
 }
 
+var cart = new Cart();
+
+//find if the username already has an existing shopping cart
+//existing cart is a list of cart item
+var existingShoppingCart = dataAdapter.GetShoppingCart(username);
+
+//update the cart if found existing shopping cart for the current user
+if (existingShoppingCart != null)
+{
+   foreach (CartItem item in existingShoppingCart)
+    {
+        cart.AddToCart(item._itemID,item._itemName,item._unitPrice,item._quantity,item._categoryName);
+    }
+}
+displayCart.Display(cart);
 //Phase 2: Shopping
-connection.Open();
-var DisplayItem = new DisplayItem(connection);
-DisplayItem.Display();
-connection.Close();
+var DisplayItem = new DisplayItem();
+
+//display catalog for choosing
+DisplayItem.Display(dataAdapter);
 
 Console.WriteLine("Select item to add to your cart or press C to check out or Cancel to cancel order");
 
-connection.Open();
-//
-var validActions = userActionSelection.GetValidActionsForCatalog();
+//create a list of valid acton
+var validActions = userActionSelection.GetValidActionsForCatalog(dataAdapter);
 string selectedItemIDStr = userActionSelection.GetValidUserSelection(validActions);
-
-var cart = new Cart();
 
 
 while (selectedItemIDStr != "C" & selectedItemIDStr != "Cancel")
 {   
     int.TryParse(selectedItemIDStr, out int selectedItemID);
     //retrieve item from database based on ID
-    using SqliteCommand getItemCmd = new SqliteCommand("Select * from Catalog where ItemID=@selectedItemID",connection);
-    getItemCmd.Parameters.AddWithValue("@selectedItemID",selectedItemID);
-    using var getItemReader = getItemCmd.ExecuteReader();
-
-    getItemReader.Read();
-
-    //retrieve single cell value and assign to corresponding variable
-    int Id = getItemReader.GetInt32(0);
-    string name = getItemReader.GetString(1); 
-    double unitPrice = getItemReader.GetDouble(4);
-    int quantity = 1;
-    int categoryID = getItemReader.GetInt32(3); 
-    string category = getItemReader.GetString(2);
-    int stock = getItemReader.GetInt32(5);
+    
+    var (Id,name,unitPrice,quantity,categoryName,stock) = dataAdapter.getCatalog(selectedItemID);
 
     //check of the item is out of stock
     if (stock <= 0)
@@ -113,18 +114,17 @@ while (selectedItemIDStr != "C" & selectedItemIDStr != "Cancel")
     else
     {
         //add to cart
-        cart.AddToCart(Id,name,unitPrice,quantity,categoryID,category);
+        dataAdapter.AddItemToShoppingCart(username,Id,cart);
+        cart.AddToCart(Id,name,unitPrice,quantity,categoryName);
     }
+    //display new cart
+    displayCart.Display(cart);
 
     Console.WriteLine("Select item to add to your cart or press C to check out or Cancel to cancel order");
     selectedItemIDStr = userActionSelection.GetValidUserSelection(validActions);
 
 }
 
-connection.Close();
-
-var displayCart = new DisplayCart(cart);
-displayCart.Display();
 
 //Phase 3: Modify cart as needed
 
@@ -147,53 +147,62 @@ if (selectedItemIDStr != "Cancel")
         if (itemAddedStr == "P")
         {
             Console.WriteLine("Order Placed");
-            displayCart.Display();  
+            displayCart.Display(cart);  
             break;
         } else if (itemAddedStr == "Cancel")
         {
             Console.WriteLine("Order Cancelled");
-            displayCart.Display();
+            displayCart.Display(cart);
             break;
         }
 
+        //modify the cart as needed
+        //TO-DO: call the data adapter witht the corresponding method
         int.TryParse(itemAddedStr,out int itemAdded);
         itemAdded -= 1;
         var itemSelected = cart.GetCartItem(itemAdded);
         if (nextAction == "1")
         {
-            cart.IncreaseQuantity(itemSelected.ItemID);
+            dataAdapter.IncreaseQuantityInShoppingCart(username,itemSelected._itemID);
+            cart.IncreaseQuantity(itemSelected._itemID);
         } else if (nextAction == "2")
         {
-            cart.DecreaseQuantity(itemSelected.ItemID);
+            dataAdapter.DecreaseQuantityInShoppingCart(username,itemSelected._itemID);
+            cart.DecreaseQuantity(itemSelected._itemID);
         }else if (nextAction == "3")
         {
-            cart.DeleteFromCart(itemSelected.ItemID);
+            dataAdapter.RemoveItemFromShoppingCart(username,itemSelected._itemID);
+            cart.DeleteFromCart(itemSelected._itemID);
         }
-        displayCart.Display();
+        //display after each change made
+        displayCart.Display(cart);
+
+
         Console.WriteLine("Do you want to 1.add item's quantity 2.decrease item's quantity 3.Delete item P.Payment option Cancel. Cancel");
         nextAction = userActionSelection.GetValidUserSelection(["1","2","3","P","Cancel"]);
     }
 
-    //handle when user choose next action as payment or cancel
+    //after the while loop: handle when user choose next action as payment or cancel
     if (nextAction == "P")
     {
         Console.WriteLine("Order Placed");
-        displayCart.Display();
+        displayCart.Display(cart);
 
         //Phase 4: Complete order: loop through cart and decrease the stock based on the quantity.
         var itemCollection = cart.GetItemCollection();
         connection.Open();
         foreach (CartItem item in itemCollection)
         {
-            var itemID = item.ItemID;
-            using SqliteCommand decreaseQuantityCmd = new SqliteCommand("Update Catalog Set Stock = Stock -1 where ItemID=@itemID",connection);
-            decreaseQuantityCmd.Parameters.AddWithValue("@itemID",itemID);
-            decreaseQuantityCmd.ExecuteNonQuery();
+            var itemID = item._itemID;
+            dataAdapter.SaveCatalog(itemID,item._quantity);
         }
 
-    } else if (nextAction == "Cancel")
+        //clear the user shopping cart
+        dataAdapter.ClearShoppingCart(username);
+
+    } else if (nextAction == "Cancel") //do nothing if the user select to cancel the order
     {
         Console.WriteLine("Order Cancelled");
-        displayCart.Display();
+        displayCart.Display(cart);
     }
 }

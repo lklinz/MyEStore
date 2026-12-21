@@ -1,3 +1,5 @@
+using System.Data.Common;
+
 namespace Models
 {
     public class Cart //MVC
@@ -14,17 +16,38 @@ namespace Models
             ItemCollection.Add(newItem);
         }
 
-        public void AddToCart(int Id, string name, double unitPrice, int quantity,int categoryID, string category)
+        private bool ExistingItem(int Id)
         {
-            var newItem = new Models.CartItem(Id, name,unitPrice,quantity,categoryID,category);
-            AddToCart(newItem);
+            foreach (CartItem item in ItemCollection)
+            {
+                if (item._itemID == Id)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void AddToCart(int Id, string name, double unitPrice, int quantity,string categoryName)
+        {
+            var newItem = new Models.CartItem(Id, name,categoryName,unitPrice,quantity);
+
+            bool existed = ExistingItem(Id);
+            if (existed)
+            {
+                //dataAdapter.IncreaseQuantityInShoppingCart(username,Id);
+                this.IncreaseQuantity(Id);
+            }else
+            {
+                AddToCart(newItem);
+            }
         }
 
         public void DeleteFromCart(int requestedID)
         {
             foreach (Models.CartItem item in ItemCollection)
             {
-                if (item.ItemID == requestedID)
+                if (item._itemID == requestedID)
                 {
                     ItemCollection.Remove(item);
                     break;
@@ -36,9 +59,9 @@ namespace Models
         {
             foreach(Models.CartItem item in ItemCollection)
             {
-                if(item.ItemID == requestedID)
+                if(item._itemID == requestedID)
                 {
-                    item.Quantity +=1;
+                    item._quantity +=1;
                 }
             }
         }
@@ -47,9 +70,9 @@ namespace Models
         {
             foreach(Models.CartItem item in ItemCollection)
             {
-                if(item.ItemID == requestedID)
+                if(item._itemID == requestedID)
                 {
-                    item.Quantity -=1;
+                    item._quantity -=1;
                 }
             }
         }

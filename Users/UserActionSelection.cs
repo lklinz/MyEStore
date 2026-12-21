@@ -5,10 +5,9 @@ namespace Users
 {
     class UserActionSelection
     {
-        private SqliteConnection _connection;
-        public UserActionSelection(SqliteConnection connection)
+        public UserActionSelection()
         {
-            _connection = connection;
+            
         }
 
         public string GetValidUserSelection(string[] validActions)
@@ -22,20 +21,16 @@ namespace Users
             return userInput;
         }
 
-        public string[] GetValidActionsForCatalog()
+        public string[] GetValidActionsForCatalog(MyDataAdapter dataAdapter)
         {
-            using SqliteCommand command = new SqliteCommand("SELECT * From Catalog;",_connection);
 
-            using var reader = command.ExecuteReader();
-
+            int num = dataAdapter.GetValidActionsForCatalog();
             List<string> totalItems = new List<string>();
-            int num = 1;
 
-            while (reader.Read())
+            for (int i = 1; i<num;i++)
             {
-                string numStr = num.ToString();
+                string numStr = i.ToString();
                 totalItems.Add(numStr);
-                num += 1;
             }
             totalItems.Add("C");
             totalItems.Add("Cancel");

@@ -1,40 +1,22 @@
 using System.ComponentModel.DataAnnotations;
 namespace Models
 {
-    public class CartItem
+    public class CartItem : Product
     {
-        [Required]
-        public int ItemID { get; set; }
-
-        [Required]
-        public string ItemName { get; set; }
-
-        [Required]
-        public double Price { get; set; }
 
         [Range(0, 20)]
         [Required]
-        public int Quantity { get; set; }
-
-        [Required]
-        private int CategoryID { get; set; }
-
-        [Required]
-        private string CategoryName { get; set; }
+        public int _quantity { get; set; }
 
         public double GetItemSubtotal()
         {
-            return Quantity * Price;
+            return _quantity * _unitPrice;
         }
 
-        public CartItem(int id, string name, double price, int quantity, int categoryID, string categoryName)
+        public CartItem(int itemID, string itemName, string categoryName, double unitPrice,int quantity)
+            : base(itemID,itemName,categoryName,unitPrice)
         {
-            ItemName = name;
-            ItemID = id;
-            Price = price;
-            Quantity = quantity;
-            CategoryID = categoryID;
-            CategoryName = categoryName;
+            _quantity = quantity;
 
         }
     }

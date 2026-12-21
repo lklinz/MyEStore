@@ -1,35 +1,25 @@
 using System.Data;
 using Microsoft.Data.Sqlite;
-using SQLitePCL;
-using System;
-using System.Data.SqlClient;
-
+using Models;
 
 namespace Views
 {
     class DisplayItem  
     {
-        private SqliteConnection _connection;
-        public DisplayItem(SqliteConnection connection)
+        public DisplayItem()
         {
             
-            _connection = connection;
         }
 
-        public void Display(){
+        public void Display(MyDataAdapter dataAdapter)
+        {
 
-            using SqliteCommand command = new SqliteCommand("SELECT * From Catalog;",_connection);
-
-
-            using var reader = command.ExecuteReader();
-
-            while (reader.Read())
-            {
-                Console.WriteLine(reader.GetValue(0));
-                Console.WriteLine(reader.GetValue(1));
-                Console.WriteLine(reader.GetValue(2));
+            var productList = dataAdapter.Display();
+            foreach (Product product in productList){
+                Console.WriteLine(product._itemName);
+                Console.WriteLine(product._categoryName);
+                Console.WriteLine(product._unitPrice);
             }
-
         }
 
     }

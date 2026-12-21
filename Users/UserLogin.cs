@@ -1,24 +1,29 @@
-using Microsoft.Data.Sqlite;
+using Models;
 namespace Users
 {
     class UserLogin
     {
-        private SqliteConnection _connection;
    
-        public UserLogin(SqliteConnection connection)
+        public UserLogin()
         {
-            _connection = connection;
         }
-        public bool IsValidAccount(){
 
+        //to store the final login information of user
+        public (string,string) GetUserLoginInfo()
+        {
             Console.WriteLine("Username: ");
             string username = Console.ReadLine();
 
             Console.WriteLine("Password: ");
             string password = Console.ReadLine();
 
-            var CheckUsers = new CheckUsers(_connection);
-            var status = CheckUsers.GetUserLogin(username,password);
+            return (username,password);
+        }
+        public bool IsValidAccount(string username, string password, MyDataAdapter dataAdapter){
+
+
+            var CheckUsers = new CheckUsers();
+            var status = CheckUsers.GetLoginStatus(username,password,dataAdapter);
             return status;
         }
     }
